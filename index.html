@@ -1,0 +1,2288 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4f46e5">
+    <title>JadwalKu &amp; Target — Suara Bahasa Indonesia</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.45);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.75);
+        }
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal-pop {
+            animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes pulseAlarm {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+            50% { box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
+        }
+        .animate-pulse-alarm {
+            animation: pulseAlarm 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. HEADER, REAL-TIME CLOCK & INDONESIAN VOICE CONTROLS               -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Live Voice Engine Status -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                            JadwalKu &amp; Target
+                        </h1>
+                        <span id="voice-mode-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
+                            Suara ID Siap
+                        </span>
+                    </div>
+                    <p id="voice-status-headline" class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 truncate">
+                        Menyiapkan mesin suara Bahasa Indonesia...
+                    </p>
+                </div>
+            </div>
+
+            <!-- Real-time Digital Clock -->
+            <div class="flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800/90 px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <i data-lucide="clock" class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                <div>
+                    <div id="live-clock" class="text-base sm:text-xl font-extrabold font-mono tracking-wider text-slate-900 dark:text-white leading-none">
+                        00:00:00
+                    </div>
+                    <div id="live-date" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                        Memuat tanggal...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Header Action Buttons -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="btn-header-test-voice" type="button" onclick="testActivityVoiceNow()"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white shadow-sm shadow-emerald-500/20 transition-all">
+                    <i data-lucide="play-circle" class="w-4 h-4"></i>
+                    <span>Tes Suara Kegiatan Sekarang</span>
+                </button>
+
+                <button type="button" onclick="triggerSimulatedAlarmNow()"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white shadow-sm shadow-indigo-500/20 transition-all">
+                    <i data-lucide="alarm-clock-check" class="w-4 h-4"></i>
+                    <span>Simulasi Alarm</span>
+                </button>
+
+                <button type="button" onclick="openSoundDrawer()" title="Pengaturan Suara Gemini TTS, Voice ID & Kalimat"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 border border-slate-200 dark:border-slate-700 transition-all">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                    <span class="hidden sm:inline">Pengaturan</span>
+                </button>
+
+                <button type="button" onclick="toggleTheme()" title="Mode Terang / Gelap"
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors">
+                    <i id="theme-toggle-icon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN WORKSPACE: JADWAL + PANEL SUARA (KIRI) & TARGET (KANAN)         -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Mobile Section Switcher -->
+        <div class="flex lg:hidden bg-slate-200/80 dark:bg-slate-800/80 p-1 rounded-2xl mb-5">
+            <button id="mobile-tab-schedule" type="button" onclick="switchMobileSection('schedule')"
+                class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm flex items-center justify-center gap-1.5">
+                <i data-lucide="calendar-days" class="w-4 h-4"></i> Jadwal &amp; Suara ID
+            </button>
+            <button id="mobile-tab-achievement" type="button" onclick="switchMobileSection('achievement')"
+                class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5">
+                <i data-lucide="trophy" class="w-4 h-4"></i> Target &amp; Achievement
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- LEFT COLUMN: VOICE MONITOR + SCHEDULE MANAGER -->
+            <section id="column-schedule" class="lg:col-span-7 flex flex-col gap-4">
+                <!-- Transparent Voice Log & Quick Test Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300">
+                                    <i data-lucide="mic" class="w-3 h-3"></i> Pengumuman Suara Bahasa Indonesia
+                                </span>
+                                <span id="browser-id-voice-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                    Mendeteksi voice id-ID...
+                                </span>
+                            </div>
+                            <p id="voice-last-sentence" class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 mt-2">
+                                Kalimat siap dibacakan: "Pada saat ini saatnya melakukan kegiatan ini pada jam 19:30."
+                            </p>
+                            <div id="voice-diagnostic-log" class="mt-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-mono text-slate-600 dark:text-slate-300 space-y-1 max-h-24 overflow-y-auto">
+                                <div>[Siap] Klik "Tes Suara Kegiatan Sekarang" untuk mengaktifkan &amp; memanaskan audio.</div>
+                            </div>
+                        </div>
+
+                        <div class="flex sm:flex-col items-center sm:items-end gap-2 shrink-0 w-full sm:w-auto">
+                            <button type="button" onclick="testActivityVoiceNow()"
+                                class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white shadow-md shadow-emerald-500/20 transition-all">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                <span>Tes Suara Kegiatan Sekarang</span>
+                            </button>
+                            <button type="button" onclick="stopAllAudioPlayback(false)"
+                                class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1 transition-colors">
+                                <i data-lucide="square" class="w-3.5 h-3.5"></i> Hentikan Suara
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Schedule Header & Filters -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="list-todo" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                                Jadwal Kegiatan Harian, Mingguan &amp; Bulanan
+                            </h2>
+                            <p id="schedule-stats-caption" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                Memuat jadwal...
+                            </p>
+                        </div>
+                        <button type="button" onclick="openScheduleFormModal()"
+                            class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md shadow-indigo-500/20 transition-all">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Tambah Jadwal</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Tabs -->
+                    <div class="grid grid-cols-4 gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1.5 rounded-xl">
+                        <button type="button" data-sched-filter="today" onclick="setScheduleFilter('today')"
+                            class="sched-filter-tab py-2 px-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all">
+                            Hari Ini
+                        </button>
+                        <button type="button" data-sched-filter="week" onclick="setScheduleFilter('week')"
+                            class="sched-filter-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                            Minggu Ini
+                        </button>
+                        <button type="button" data-sched-filter="month" onclick="setScheduleFilter('month')"
+                            class="sched-filter-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                            Bulan Ini
+                        </button>
+                        <button type="button" data-sched-filter="all" onclick="setScheduleFilter('all')"
+                            class="sched-filter-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                            Semua
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Schedule Cards Container -->
+                <div id="schedule-list-container" class="flex flex-col gap-3"></div>
+            </section>
+
+            <!-- RIGHT COLUMN: ACHIEVEMENT & TARGET TRACKER -->
+            <section id="column-achievement" class="hidden lg:flex lg:col-span-5 flex-col gap-4">
+                <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-emerald-700 rounded-2xl p-5 text-white shadow-lg shadow-indigo-500/20">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm mb-2">
+                                <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Target &amp; Achievement
+                            </span>
+                            <h2 class="text-xl font-extrabold">Pencapaian Target Anda</h2>
+                            <p class="text-xs text-indigo-100 mt-0.5">Target mingguan, bulanan, dan tahunan dengan pengumuman suara.</p>
+                        </div>
+                        <button type="button" onclick="openAchievementFormModal()"
+                            class="flex items-center gap-1 bg-white text-indigo-700 hover:bg-indigo-50 active:scale-[0.99] text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-md transition-all shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Target Baru</span>
+                        </button>
+                    </div>
+
+                    <div class="mt-5">
+                        <div class="flex justify-between items-baseline text-xs font-bold mb-1.5">
+                            <span class="text-indigo-100">Progres Total Semua Target</span>
+                            <span id="overall-achievement-pct" class="text-base font-extrabold">0%</span>
+                        </div>
+                        <div class="w-full h-3 bg-black/25 rounded-full overflow-hidden p-0.5">
+                            <div id="overall-achievement-bar" class="h-full bg-gradient-to-r from-amber-300 to-emerald-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div id="overall-achievement-summary" class="text-[11px] text-indigo-100 mt-1.5 text-right">
+                            0 dari 0 target tercapai
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4">
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1.5 rounded-xl">
+                        <button type="button" data-ach-period="weekly" onclick="setAchievementPeriod('weekly')"
+                            class="ach-period-tab py-2 px-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all">
+                            Minggu Ini
+                        </button>
+                        <button type="button" data-ach-period="monthly" onclick="setAchievementPeriod('monthly')"
+                            class="ach-period-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                            Bulan Ini
+                        </button>
+                        <button type="button" data-ach-period="yearly" onclick="setAchievementPeriod('yearly')"
+                            class="ach-period-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                            Tahun Ini
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                        <div class="flex justify-between items-center text-xs font-bold mb-1.5">
+                            <span id="period-achievement-label" class="text-slate-700 dark:text-slate-200">Progres Minggu Ini</span>
+                            <span id="period-achievement-pct" class="text-emerald-600 dark:text-emerald-400">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div id="period-achievement-bar" class="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div id="achievement-list-container" class="flex flex-col gap-2.5 max-h-[500px] overflow-y-auto pr-1"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- DRAWER PENGATURAN GEMINI TTS, VOICE ID & FORMAT KALIMAT              -->
+    <!-- ===================================================================== -->
+    <div id="drawer-sound-backdrop" onclick="closeSoundDrawer()" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs transition-opacity"></div>
+    <aside id="drawer-sound-settings" class="fixed top-0 right-0 z-50 h-full w-full max-w-lg bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Pengaturan Suara Bahasa Indonesia</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Gemini TTS (PCM 24kHz WAV) + Fallback Web Speech id-ID &amp; Nada</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeSoundDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 flex flex-col gap-5">
+            <!-- Gemini TTS Config -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex flex-col gap-3.5">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Prioritas 1: Gemini API TTS (gemini-2.5-flash-preview-tts)
+                </h4>
+
+                <div>
+                    <label for="gemini-api-key-input" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Gemini API Key (Tersimpan di localStorage)
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input id="gemini-api-key-input" type="password" placeholder="AIzaSy..." autocomplete="off"
+                            class="flex-1 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" onclick="toggleApiKeyVisibility()" title="Tampilkan / Sembunyikan API Key"
+                            class="px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <i id="api-key-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Jika API Key kosong atau sedang offline, aplikasi otomatis langsung memakai suara Bahasa Indonesia browser (<code>id-ID</code>) + sinyal bunyi Web Audio.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="gemini-voice-select" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                            Suara Gemini Bahasa Indonesia
+                        </label>
+                        <select id="gemini-voice-select"
+                            class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Kore">Kore (Jelas &amp; Tegas)</option>
+                            <option value="Puck">Puck (Ceria &amp; Aktif)</option>
+                            <option value="Charon">Charon (Tenang &amp; Informatif)</option>
+                            <option value="Fenrir">Fenrir (Mantap &amp; Berwibawa)</option>
+                            <option value="Aoede">Aoede (Natural &amp; Ringan)</option>
+                            <option value="Leda">Leda (Ramah &amp; Segar)</option>
+                            <option value="Zephyr">Zephyr (Lembut &amp; Seimbang)</option>
+                            <option value="Sulafat">Sulafat (Hangat &amp; Terarah)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="tts-repeat-select" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                            Pengulangan Saat Alarm
+                        </label>
+                        <select id="tts-repeat-select"
+                            class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="1">1 kali saja</option>
+                            <option value="2">2 kali pengulangan</option>
+                            <option value="infinite">Terus berulang sampai dimatikan</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sentence Format & Browser Fallback -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex flex-col gap-3.5">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                    <i data-lucide="message-square-text" class="w-4 h-4"></i> Kalimat Pengumuman Kegiatan &amp; Jam
+                </h4>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
+                        <label for="tts-template-input" class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                            Format Kalimat Bahasa Indonesia
+                        </label>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="insertPlaceholder('{kegiatan}')" class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-mono font-bold hover:bg-emerald-200">+ {kegiatan}</button>
+                            <button type="button" onclick="insertPlaceholder('{jam}')" class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-mono font-bold hover:bg-indigo-200">+ {jam}</button>
+                            <button type="button" onclick="insertPlaceholder('{catatan}')" class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-[11px] font-mono font-bold hover:bg-amber-200">+ {catatan}</button>
+                        </div>
+                    </div>
+                    <textarea id="tts-template-input" rows="2" oninput="updateTemplatePreview()"
+                        class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Contoh bunyi: <span id="template-live-preview" class="font-semibold text-slate-800 dark:text-slate-100"></span>
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                        <div class="flex justify-between text-[11px] font-bold mb-1">
+                            <span>Volume Suara</span>
+                            <span id="audio-vol-val" class="text-indigo-600 dark:text-indigo-400 font-mono">100%</span>
+                        </div>
+                        <input id="audio-vol-range" type="range" min="0.1" max="1" step="0.05" value="1"
+                            oninput="document.getElementById('audio-vol-val').textContent = Math.round(parseFloat(this.value) * 100) + '%';"
+                            class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col gap-1.5">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input id="allow-webspeech-fallback" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Fallback Web Speech (id-ID)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input id="play-chime-with-voice" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Nada bell lembut Web Audio jika TTS diblokir</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" onclick="testVoiceFromDrawer()"
+                        class="flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center justify-center gap-1.5 transition-all">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                        <span>Tes Suara Sekarang</span>
+                    </button>
+                    <button type="button" onclick="stopAllAudioPlayback(false)"
+                        class="py-2.5 px-3.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800 flex items-center justify-center gap-1">
+                        <i data-lucide="square" class="w-3.5 h-3.5"></i> Stop
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-5 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900 flex items-center justify-between gap-3 shrink-0">
+            <button type="button" onclick="resetSoundConfigDefault()"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+                Reset Default
+            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="closeSoundDrawer()"
+                    class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+                    Tutup
+                </button>
+                <button type="button" onclick="saveSoundSettingsFromDrawer()"
+                    class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/20">
+                    Simpan Pengaturan
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: TAMBAH / EDIT JADWAL                                         -->
+    <!-- ===================================================================== -->
+    <div id="modal-schedule-form" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-modal-pop my-auto">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="modal-schedule-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="calendar-plus" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Tambah Jadwal Baru</span>
+                </h3>
+                <button type="button" onclick="closeModalById('modal-schedule-form')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="schedule-form" onsubmit="handleScheduleSubmit(event)" class="p-6 flex flex-col gap-4">
+                <input type="hidden" id="sched-form-id">
+
+                <div>
+                    <label for="sched-form-title" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Nama Kegiatan *
+                    </label>
+                    <input id="sched-form-title" type="text" required placeholder="Contoh: Belajar Matematika, Rapat Proyek, Minum Vitamin"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="sched-form-time" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Jam (HH:MM) *
+                        </label>
+                        <input id="sched-form-time" type="time" required
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div>
+                        <label for="sched-form-category" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Kategori
+                        </label>
+                        <select id="sched-form-category"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Belajar & Kerja">Belajar &amp; Kerja</option>
+                            <option value="Kesehatan">Kesehatan</option>
+                            <option value="Ibadah & Pribadi">Ibadah &amp; Pribadi</option>
+                            <option value="Keuangan & Rumah">Keuangan &amp; Rumah</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="sched-form-repeat" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Tipe Pengulangan *
+                    </label>
+                    <select id="sched-form-repeat" onchange="updateScheduleRepeatInputs()"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="once">Sekali Saja</option>
+                        <option value="daily">Setiap Hari</option>
+                        <option value="weekly">Per Minggu (Senin - Minggu)</option>
+                        <option value="monthly">Per Bulan (Tanggal 1 - 31)</option>
+                    </select>
+                </div>
+
+                <div id="sched-repeat-once">
+                    <label for="sched-form-date" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Tanggal Pelaksanaan *
+                    </label>
+                    <input id="sched-form-date" type="date"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div id="sched-repeat-weekly" class="hidden">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                        Pilih Hari (Senin - Minggu) *
+                    </label>
+                    <div class="grid grid-cols-7 gap-1.5">
+                        <label class="cursor-pointer"><input type="checkbox" name="sched-day-cb" value="1" class="peer sr-only"><div class="py-2 rounded-lg text-center text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Sen</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="sched-day-cb" value="2" class="peer sr-only"><div class="py-2 rounded-lg text-center text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Sel</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="sched-day-cb" value="3" class="peer sr-only"><div class="py-2 rounded-lg text-center text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Rab</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="sched-day-cb" value="4" class="peer sr-only"><div class="py-2 rounded-lg text-center text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Kam</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="sched-day-cb" value="5" class="peer sr-only"><div class="py-2 rounded-lg text-center text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Jum</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="sched-day-cb" value="6" class="peer sr-only"><div class="py-2 rounded-lg text-center text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Sab</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="sched-day-cb" value="0" class="peer sr-only"><div class="py-2 rounded-lg text-center text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Min</div></label>
+                    </div>
+                </div>
+
+                <div id="sched-repeat-monthly" class="hidden">
+                    <label for="sched-form-monthday" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Tanggal Setiap Bulan (1 - 31) *
+                    </label>
+                    <select id="sched-form-monthday"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+
+                <div>
+                    <label for="sched-form-note" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Catatan Tambahan (Ikut dibacakan suara Bahasa Indonesia)
+                    </label>
+                    <textarea id="sched-form-note" rows="2" placeholder="Contoh: Siapkan buku catatan dan fokus 45 menit."
+                        class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 gap-2">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input id="sched-form-alarm" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">Aktifkan Alarm &amp; Suara</span>
+                    </label>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeModalById('modal-schedule-form')"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            Batal
+                        </button>
+                        <button type="submit"
+                            class="px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/20">
+                            Simpan Jadwal
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: TAMBAH / EDIT ACHIEVEMENT                                    -->
+    <!-- ===================================================================== -->
+    <div id="modal-achievement-form" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-modal-pop my-auto">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="modal-achievement-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i>
+                    <span>Tambah Target Achievement</span>
+                </h3>
+                <button type="button" onclick="closeModalById('modal-achievement-form')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="achievement-form" onsubmit="handleAchievementSubmit(event)" class="p-6 flex flex-col gap-4">
+                <input type="hidden" id="ach-form-id">
+
+                <div>
+                    <label for="ach-form-period" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Periode Target *
+                    </label>
+                    <select id="ach-form-period" required
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="weekly">Minggu Ini</option>
+                        <option value="monthly">Bulan Ini</option>
+                        <option value="yearly">Tahun Ini</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="ach-form-title" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Judul Target / Achievement *
+                    </label>
+                    <input id="ach-form-title" type="text" required placeholder="Contoh: Selesaikan 4 Modul Belajar, Lari 20 km"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="ach-form-target-val" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Target Angka *
+                        </label>
+                        <input id="ach-form-target-val" type="number" min="1" step="1" value="1" required
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="ach-form-unit" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Satuan
+                        </label>
+                        <input id="ach-form-unit" type="text" placeholder="kali / sesi / km / bab"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="ach-form-reward" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Catatan / Apresiasi Diri
+                    </label>
+                    <input id="ach-form-reward" type="text" placeholder="Contoh: Istirahat santai & kopi favorit"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeModalById('modal-achievement-form')"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20">
+                        Simpan Target
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: ALARM KEGIATAN AKTIF & SUARA BAHASA INDONESIA                -->
+    <!-- ===================================================================== -->
+    <div id="modal-active-alarm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl border-2 border-rose-500/70 shadow-2xl p-6 text-center animate-modal-pop">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-4 animate-pulse-alarm">
+                <i data-lucide="alarm-clock" class="w-9 h-9"></i>
+            </div>
+
+            <span id="alarm-modal-tag" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 mb-2">
+                Kegiatan Dimulai
+            </span>
+
+            <div id="alarm-modal-time" class="text-3xl font-extrabold font-mono text-slate-900 dark:text-white mt-1">
+                00:00
+            </div>
+
+            <h3 id="alarm-modal-title" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">
+                Nama Kegiatan
+            </h3>
+
+            <p id="alarm-modal-note" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-2.5 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                Catatan kegiatan
+            </p>
+
+            <p id="alarm-modal-spoken-preview" class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-2.5 font-semibold"></p>
+
+            <button type="button" onclick="repeatActiveAlarmSpeech()"
+                class="mt-4 w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-1.5 transition-colors">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                <span>Bacakan Ulang Kegiatan &amp; Jam</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-3 mt-3">
+                <button type="button" onclick="snoozeActiveScheduleAlarm()"
+                    class="py-3 px-3 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 flex items-center justify-center gap-1.5 transition-colors">
+                    <i data-lucide="timer" class="w-4 h-4"></i>
+                    <span>Tunda 5 Menit</span>
+                </button>
+                <button type="button" onclick="dismissActiveScheduleAlarm()"
+                    class="py-3 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center gap-1.5 transition-colors">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Matikan Alarm</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <script>
+        // ---------------------------------------------------------------------
+        // 1. CONSTANTS & STORAGE KEYS
+        // ---------------------------------------------------------------------
+        const KEYS = {
+            SCHEDULES: 'jadwalku_id_voice_schedules_v1',
+            ACHIEVEMENTS: 'jadwalku_id_voice_achievements_v1',
+            SOUND: 'jadwalku_id_voice_sound_v1',
+            THEME: 'jadwalku_id_voice_theme_v1'
+        };
+
+        const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+        const DEFAULT_TTS_TEMPLATE = 'Pada saat ini saatnya melakukan kegiatan {kegiatan} pada jam {jam}. {catatan}';
+
+        const DAY_LABELS_FULL = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const DAY_LABELS_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        const MONTH_LABELS = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+
+        // ---------------------------------------------------------------------
+        // 2. APPLICATION STATE & RUNTIME AUDIO RESOURCES
+        // ---------------------------------------------------------------------
+        let schedules = [];
+        let achievements = [];
+        let currentScheduleFilter = 'today';
+        let currentAchievementPeriod = 'weekly';
+
+        let soundConfig = {
+            apiKey: '',
+            voiceName: 'Kore',
+            volume: 1.0,
+            template: DEFAULT_TTS_TEMPLATE,
+            repeatMode: '1', // '1' | '2' | 'infinite'
+            allowWebSpeechFallback: true,
+            playChimeWithVoice: true
+        };
+
+        let audioContext = null;
+        let audioUnlocked = false;
+        let currentAudioElement = null;
+        let currentAudioObjectUrl = null;
+        let speechKeepAliveTimer = null;
+        const geminiAudioCache = new Map(); // cacheKey -> Blob
+        const diagnosticEntries = [];
+
+        let alarmRepeatTimer = null;
+        let activeAlarmItem = null;
+        let activeAlarmIsDemo = false;
+        let activeAlarmSpokenCount = 0;
+        let triggeredAlarmKeys = {};
+
+        // ---------------------------------------------------------------------
+        // 3. DATE, TIME & SEED DATA
+        // ---------------------------------------------------------------------
+        function getDateISO(d = new Date()) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function getTimeHHMM(d = new Date()) {
+            const h = String(d.getHours()).padStart(2, '0');
+            const m = String(d.getMinutes()).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        function createSeedSchedules() {
+            const todayISO = getDateISO();
+            const now = new Date();
+            const plusOneMin = getTimeHHMM(new Date(now.getTime() + 60000));
+            const plusFiveMin = getTimeHHMM(new Date(now.getTime() + 5 * 60000));
+            return [
+                {
+                    id: 'sched-id-1',
+                    title: 'Membaca Ringkasan & Menyiapkan Target',
+                    time: plusOneMin,
+                    repeat: 'daily',
+                    date: todayISO,
+                    days: [1, 2, 3, 4, 5, 6, 0],
+                    monthDay: now.getDate(),
+                    category: 'Belajar & Kerja',
+                    note: 'Fokus 25 menit tanpa distraksi.',
+                    alarmEnabled: true,
+                    completedDates: []
+                },
+                {
+                    id: 'sched-id-2',
+                    title: 'Latihan Soal & Evaluasi Mingguan',
+                    time: plusFiveMin,
+                    repeat: 'weekly',
+                    date: todayISO,
+                    days: [1, 3, 4, 5],
+                    monthDay: now.getDate(),
+                    category: 'Belajar & Kerja',
+                    note: 'Catat poin penting yang perlu diperbaiki.',
+                    alarmEnabled: true,
+                    completedDates: []
+                },
+                {
+                    id: 'sched-id-3',
+                    title: 'Review Anggaran & Target Bulanan',
+                    time: '21:00',
+                    repeat: 'monthly',
+                    date: todayISO,
+                    days: [],
+                    monthDay: now.getDate(),
+                    category: 'Keuangan & Rumah',
+                    note: 'Cek progres tabungan dan target bulan ini.',
+                    alarmEnabled: true,
+                    completedDates: []
+                }
+            ];
+        }
+
+        function createSeedAchievements() {
+            return [
+                {
+                    id: 'ach-id-1',
+                    period: 'weekly',
+                    title: 'Selesaikan 5 Sesi Fokus Belajar',
+                    current: 3,
+                    target: 5,
+                    unit: 'sesi',
+                    reward: 'Waktu santai akhir pekan'
+                },
+                {
+                    id: 'ach-id-2',
+                    period: 'weekly',
+                    title: 'Olahraga Jalan Kaki',
+                    current: 4,
+                    target: 4,
+                    unit: 'hari',
+                    reward: 'Minuman segar favorit'
+                },
+                {
+                    id: 'ach-id-3',
+                    period: 'monthly',
+                    title: 'Tuntaskan 6 Modul Materi',
+                    current: 4,
+                    target: 6,
+                    unit: 'modul',
+                    reward: 'Beli buku baru'
+                },
+                {
+                    id: 'ach-id-4',
+                    period: 'yearly',
+                    title: 'Menabung Rutin Sepanjang Tahun',
+                    current: 9,
+                    target: 12,
+                    unit: 'bulan',
+                    reward: 'Rencana liburan akhir tahun'
+                }
+            ];
+        }
+
+        function loadState() {
+            try {
+                const rawSched = localStorage.getItem(KEYS.SCHEDULES);
+                schedules = rawSched ? JSON.parse(rawSched) : createSeedSchedules();
+                if (!Array.isArray(schedules) || schedules.length === 0) {
+                    schedules = createSeedSchedules();
+                }
+            } catch (err) {
+                schedules = createSeedSchedules();
+            }
+
+            try {
+                const rawAch = localStorage.getItem(KEYS.ACHIEVEMENTS);
+                achievements = rawAch ? JSON.parse(rawAch) : createSeedAchievements();
+                if (!Array.isArray(achievements)) {
+                    achievements = createSeedAchievements();
+                }
+            } catch (err) {
+                achievements = createSeedAchievements();
+            }
+
+            try {
+                const rawSound = localStorage.getItem(KEYS.SOUND);
+                if (rawSound) {
+                    soundConfig = { ...soundConfig, ...JSON.parse(rawSound) };
+                }
+            } catch (err) {}
+
+            saveSchedules();
+            saveAchievements();
+            saveSoundConfig();
+        }
+
+        function saveSchedules() {
+            try { localStorage.setItem(KEYS.SCHEDULES, JSON.stringify(schedules)); } catch (e) {}
+        }
+
+        function saveAchievements() {
+            try { localStorage.setItem(KEYS.ACHIEVEMENTS, JSON.stringify(achievements)); } catch (e) {}
+        }
+
+        function saveSoundConfig() {
+            try { localStorage.setItem(KEYS.SOUND, JSON.stringify(soundConfig)); } catch (e) {}
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. THEME & REAL-TIME CLOCK
+        // ---------------------------------------------------------------------
+        function initTheme() {
+            const saved = localStorage.getItem(KEYS.THEME);
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyDarkMode(saved ? saved === 'dark' : prefersDark);
+        }
+
+        function applyDarkMode(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('theme-toggle-icon');
+            if (icon) {
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+        }
+
+        function toggleTheme() {
+            const nextDark = !document.documentElement.classList.contains('dark');
+            localStorage.setItem(KEYS.THEME, nextDark ? 'dark' : 'light');
+            applyDarkMode(nextDark);
+        }
+
+        function tickClockAndSchedules() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            const currentHHMM = `${hh}:${mm}`;
+
+            const clockEl = document.getElementById('live-clock');
+            const dateEl = document.getElementById('live-date');
+            if (clockEl) clockEl.textContent = `${hh}:${mm}:${ss}`;
+            if (dateEl) {
+                dateEl.textContent = `${DAY_LABELS_FULL[now.getDay()]}, ${now.getDate()} ${MONTH_LABELS[now.getMonth()]} ${now.getFullYear()}`;
+            }
+
+            if (now.getSeconds() <= 2) {
+                const todayISO = getDateISO(now);
+                schedules.forEach((item) => {
+                    if (!item.alarmEnabled) return;
+                    if (isScheduleCompletedOnDate(item, todayISO)) return;
+
+                    const regularHit = isScheduleScheduledForDate(item, now) && item.time === currentHHMM;
+                    const snoozeHit = item.snoozedAt === `${todayISO} ${currentHHMM}`;
+                    const key = `${item.id}_${todayISO}_${currentHHMM}`;
+
+                    if ((regularHit || snoozeHit) && !triggeredAlarmKeys[key]) {
+                        triggeredAlarmKeys[key] = true;
+                        if (snoozeHit) {
+                            delete item.snoozedAt;
+                            saveSchedules();
+                        }
+                        launchScheduleAlarm(item, false);
+                    }
+                });
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. DIAGNOSTICS, AUDIO UNLOCK & INDONESIAN VOICE ENGINE
+        // ---------------------------------------------------------------------
+        function pushVoiceLog(message) {
+            const timeStamp = new Date().toLocaleTimeString('id-ID', { hour12: false });
+            diagnosticEntries.unshift(`[${timeStamp}] ${message}`);
+            if (diagnosticEntries.length > 12) {
+                diagnosticEntries.length = 12;
+            }
+            const logEl = document.getElementById('voice-diagnostic-log');
+            if (logEl) {
+                logEl.innerHTML = diagnosticEntries
+                    .map((line) => `<div>${escapeText(line)}</div>`)
+                    .join('');
+            }
+        }
+
+        function setVoiceStatusHeader(headline, badgeText = 'Suara ID Siap', badgeTone = 'emerald') {
+            const headEl = document.getElementById('voice-status-headline');
+            const badgeEl = document.getElementById('voice-mode-badge');
+            if (headEl) headEl.textContent = headline;
+            if (badgeEl) {
+                badgeEl.textContent = badgeText;
+                const tones = {
+                    emerald: 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300',
+                    indigo: 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300',
+                    amber: 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+                    rose: 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
+                };
+                badgeEl.className = tones[badgeTone] || tones.emerald;
+            }
+        }
+
+        function findIndonesianBrowserVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = window.speechSynthesis.getVoices() || [];
+            if (voices.length === 0) return null;
+
+            const exactId = voices.find((v) => v.lang && v.lang.toLowerCase() === 'id-id');
+            if (exactId) return exactId;
+
+            const prefixId = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('id'));
+            if (prefixId) return prefixId;
+
+            const namedId = voices.find((v) => /indones/i.test(v.name || ''));
+            return namedId || null;
+        }
+
+        function refreshBrowserVoiceBadge() {
+            const pill = document.getElementById('browser-id-voice-pill');
+            if (!pill) return;
+
+            if (!('speechSynthesis' in window)) {
+                pill.textContent = 'Web Speech tidak didukung browser';
+                return;
+            }
+
+            const voices = window.speechSynthesis.getVoices() || [];
+            const idVoice = findIndonesianBrowserVoice();
+            if (idVoice) {
+                pill.textContent = `Voice browser: ${idVoice.name} (${idVoice.lang})`;
+            } else if (voices.length > 0) {
+                pill.textContent = `Voice id-ID tidak ada (${voices.length} voice lain terdeteksi)`;
+            } else {
+                pill.textContent = 'Memuat daftar voice browser...';
+            }
+        }
+
+        function unlockAudioOnUserGesture() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    if (!audioContext) {
+                        audioContext = new AudioCtx();
+                    }
+                    if (audioContext.state === 'suspended') {
+                        audioContext.resume().catch(() => {});
+                    }
+                }
+                if (!audioUnlocked) {
+                    audioUnlocked = true;
+                    pushVoiceLog('Audio browser diaktifkan oleh interaksi pengguna.');
+                }
+            } catch (e) {}
+        }
+
+        function playWebAudioSignal(volume = 0.8) {
+            return new Promise((resolve) => {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) {
+                        resolve(false);
+                        return;
+                    }
+                    if (!audioContext) audioContext = new AudioCtx();
+                    if (audioContext.state === 'suspended') {
+                        audioContext.resume().catch(() => {});
+                    }
+
+                    const now = audioContext.currentTime;
+                    const notes = [523.25, 659.25, 783.99];
+                    const amp = Math.max(0.04, Math.min(0.22, volume * 0.16));
+
+                    notes.forEach((freq, idx) => {
+                        const start = now + idx * 0.22;
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, start);
+                        gain.gain.setValueAtTime(0.0005, start);
+                        gain.gain.exponentialRampToValueAtTime(amp, start + 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.0005, start + 0.65);
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+                        osc.start(start);
+                        osc.stop(start + 0.7);
+                    });
+
+                    setTimeout(() => resolve(true), 800);
+                } catch (err) {
+                    resolve(false);
+                }
+            });
+        }
+
+        function buildAnnouncementSentence(item, cfg = soundConfig) {
+            const tpl = (cfg.template && cfg.template.trim())
+                ? cfg.template.trim()
+                : DEFAULT_TTS_TEMPLATE;
+            const jam = (item.time || getTimeHHMM()).trim();
+            const kegiatan = (item.title || 'kegiatan ini').trim();
+            const catatan = (item.note || '').trim();
+
+            return tpl
+                .replace(/\{kegiatan\}/gi, kegiatan)
+                .replace(/\{jam\}/gi, jam)
+                .replace(/\{catatan\}/gi, catatan)
+                .replace(/\s+/g, ' ')
+                .replace(/\s+([.,!?])/g, '$1')
+                .replace(/\.\s*\./g, '.')
+                .trim();
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binary = atob(base64);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcm16ToWavBlob(pcm16Int16Array, sampleRate = 24000, numChannels = 1) {
+            const bytesPerSample = 2;
+            const dataByteLength = pcm16Int16Array.length * bytesPerSample;
+            const buffer = new ArrayBuffer(44 + dataByteLength);
+            const view = new DataView(buffer);
+
+            const writeAscii = (offset, str) => {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            };
+
+            writeAscii(0, 'RIFF');
+            view.setUint32(4, 36 + dataByteLength, true);
+            writeAscii(8, 'WAVE');
+            writeAscii(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
+            view.setUint16(32, numChannels * bytesPerSample, true);
+            view.setUint16(34, 16, true);
+            writeAscii(36, 'data');
+            view.setUint32(40, dataByteLength, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16Int16Array.length; i++) {
+                view.setInt16(offset, pcm16Int16Array[i], true);
+                offset += 2;
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 1) {
+            let delayMs = 600;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const resp = await fetch(url, options);
+                    if (resp.ok || (resp.status >= 400 && resp.status < 500 && resp.status !== 429)) {
+                        return resp;
+                    }
+                    if (attempt === maxRetries) return resp;
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                }
+                await new Promise((r) => setTimeout(r, delayMs));
+                delayMs *= 2;
+            }
+        }
+
+        async function synthesizeGeminiSpeechBlob(spokenText, cfg = soundConfig) {
+            const apiKey = (cfg.apiKey || '').trim();
+            if (!apiKey) {
+                throw new Error('Gemini API Key kosong');
+            }
+
+            const voiceName = cfg.voiceName || 'Kore';
+            const cacheKey = `${voiceName}::${spokenText}`;
+            if (geminiAudioCache.has(cacheKey)) {
+                pushVoiceLog(`Mengambil audio Gemini dari cache (${voiceName}).`);
+                return geminiAudioCache.get(cacheKey);
+            }
+
+            pushVoiceLog(`Memanggil Gemini TTS (${voiceName})...`);
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const payload = {
+                contents: [
+                    {
+                        parts: [
+                            { text: `Bacakan dengan jelas dalam Bahasa Indonesia: ${spokenText}` }
+                        ]
+                    }
+                ],
+                generationConfig: {
+                    responseModalities: ['AUDIO'],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName }
+                        }
+                    }
+                }
+            };
+
+            const response = await fetchWithRetry(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                let errMsg = `HTTP ${response.status}`;
+                try {
+                    const errJson = await response.json();
+                    if (errJson?.error?.message) errMsg = errJson.error.message;
+                } catch (e) {}
+                throw new Error(errMsg);
+            }
+
+            const data = await response.json();
+            const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData && p.inlineData.data);
+            if (!part) {
+                throw new Error('Data audio Gemini tidak ada pada respons');
+            }
+
+            const mimeType = part.inlineData.mimeType || 'audio/L16;rate=24000';
+            const rateMatch = mimeType.match(/rate=(\d+)/i);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const pcm16 = new Int16Array(base64ToArrayBuffer(part.inlineData.data));
+            const wavBlob = pcm16ToWavBlob(pcm16, sampleRate, 1);
+
+            geminiAudioCache.set(cacheKey, wavBlob);
+            return wavBlob;
+        }
+
+        function clearSpeechKeepAlive() {
+            if (speechKeepAliveTimer) {
+                clearInterval(speechKeepAliveTimer);
+                speechKeepAliveTimer = null;
+            }
+        }
+
+        function speakViaBrowserWebSpeech(spokenText, volume = 1.0) {
+            return new Promise((resolve) => {
+                if (!('speechSynthesis' in window)) {
+                    pushVoiceLog('Web Speech API tidak tersedia di browser ini.');
+                    resolve(false);
+                    return;
+                }
+
+                try {
+                    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+                        window.speechSynthesis.cancel();
+                    }
+                } catch (e) {}
+
+                clearSpeechKeepAlive();
+
+                setTimeout(() => {
+                    try {
+                        const utt = new SpeechSynthesisUtterance(spokenText);
+                        utt.lang = 'id-ID';
+                        utt.rate = 0.98;
+                        utt.pitch = 1.0;
+                        utt.volume = Math.max(0.1, Math.min(1.0, volume));
+
+                        const chosenVoice = findIndonesianBrowserVoice();
+                        if (chosenVoice) {
+                            utt.voice = chosenVoice;
+                            pushVoiceLog(`Memakai suara browser: ${chosenVoice.name} (${chosenVoice.lang}).`);
+                        } else {
+                            pushVoiceLog('Voice id-ID spesifik tidak ditemukan, mencoba lang id-ID default.');
+                        }
+
+                        let settled = false;
+                        const finish = (ok, reason = '') => {
+                            if (settled) return;
+                            settled = true;
+                            clearSpeechKeepAlive();
+                            if (reason) pushVoiceLog(reason);
+                            resolve(ok);
+                        };
+
+                        const safetyTimeout = setTimeout(() => {
+                            finish(true, 'Pembacaan suara browser selesai.');
+                        }, Math.max(3500, spokenText.length * 110));
+
+                        utt.onstart = () => {
+                            setVoiceStatusHeader(`Membacakan (Web Speech ID): "${spokenText}"`, 'Web Speech ID', 'emerald');
+                        };
+                        utt.onend = () => {
+                            clearTimeout(safetyTimeout);
+                            finish(true, 'Selesai membacakan via Web Speech API.');
+                        };
+                        utt.onerror = (ev) => {
+                            clearTimeout(safetyTimeout);
+                            const errCode = ev && ev.error ? ev.error : 'error';
+                            finish(false, `Web Speech gagal (${errCode}).`);
+                        };
+
+                        window.speechSynthesis.speak(utt);
+
+                        speechKeepAliveTimer = setInterval(() => {
+                            if (!window.speechSynthesis.speaking) {
+                                clearSpeechKeepAlive();
+                                return;
+                            }
+                            if (window.speechSynthesis.paused) {
+                                window.speechSynthesis.resume();
+                            }
+                        }, 4000);
+                    } catch (err) {
+                        clearSpeechKeepAlive();
+                        pushVoiceLog(`Error Web Speech: ${err.message}`);
+                        resolve(false);
+                    }
+                }, 90);
+            });
+        }
+
+        function stopAllAudioPlayback(clearAlarmState = false) {
+            if (alarmRepeatTimer) {
+                clearTimeout(alarmRepeatTimer);
+                alarmRepeatTimer = null;
+            }
+            clearSpeechKeepAlive();
+
+            if (currentAudioElement) {
+                try {
+                    currentAudioElement.pause();
+                    currentAudioElement.currentTime = 0;
+                } catch (e) {}
+                currentAudioElement = null;
+            }
+            if (currentAudioObjectUrl) {
+                try { URL.revokeObjectURL(currentAudioObjectUrl); } catch (e) {}
+                currentAudioObjectUrl = null;
+            }
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+            if (clearAlarmState) {
+                activeAlarmItem = null;
+                activeAlarmIsDemo = false;
+                activeAlarmSpokenCount = 0;
+            }
+            setVoiceStatusHeader('Suara siap digunakan untuk pengumuman kegiatan Bahasa Indonesia.', 'Suara ID Siap', 'emerald');
+        }
+
+        async function speakIndonesianAnnouncement(item, cfg = soundConfig, onComplete = null) {
+            unlockAudioOnUserGesture();
+
+            const spokenText = buildAnnouncementSentence(item, cfg);
+            const lastSentenceEl = document.getElementById('voice-last-sentence');
+            const modalPreviewEl = document.getElementById('alarm-modal-spoken-preview');
+            if (lastSentenceEl) lastSentenceEl.textContent = `Kalimat: "${spokenText}"`;
+            if (modalPreviewEl) modalPreviewEl.textContent = `Diucapkan: "${spokenText}"`;
+
+            if (currentAudioElement) {
+                try { currentAudioElement.pause(); } catch (e) {}
+                currentAudioElement = null;
+            }
+            if (currentAudioObjectUrl) {
+                try { URL.revokeObjectURL(currentAudioObjectUrl); } catch (e) {}
+                currentAudioObjectUrl = null;
+            }
+
+            const vol = Math.max(0.1, Math.min(1.0, Number(cfg.volume ?? 1.0)));
+            const hasKey = Boolean((cfg.apiKey || '').trim());
+
+            if (hasKey) {
+                setVoiceStatusHeader(`Memanggil Gemini TTS (${cfg.voiceName || 'Kore'})...`, 'Gemini TTS', 'indigo');
+                try {
+                    const wavBlob = await synthesizeGeminiSpeechBlob(spokenText, cfg);
+                    currentAudioObjectUrl = URL.createObjectURL(wavBlob);
+                    const audio = new Audio(currentAudioObjectUrl);
+                    audio.volume = vol;
+                    currentAudioElement = audio;
+
+                    setVoiceStatusHeader(`Memutar Gemini TTS: "${spokenText}"`, 'Gemini Aktif', 'emerald');
+                    pushVoiceLog(`Memutar audio Gemini TTS (${cfg.voiceName || 'Kore'}).`);
+
+                    await new Promise((resolve) => {
+                        let done = false;
+                        const finish = () => {
+                            if (done) return;
+                            done = true;
+                            if (currentAudioObjectUrl) {
+                                try { URL.revokeObjectURL(currentAudioObjectUrl); } catch (e) {}
+                                currentAudioObjectUrl = null;
+                            }
+                            resolve();
+                        };
+                        audio.onended = finish;
+                        audio.onerror = finish;
+                        audio.play().catch(finish);
+                    });
+
+                    setVoiceStatusHeader('Selesai memutar suara Gemini TTS.', 'Suara ID Siap', 'emerald');
+                    if (onComplete) onComplete();
+                    return;
+                } catch (err) {
+                    pushVoiceLog(`Gemini TTS gagal (${err.message}). Beralih ke fallback.`);
+                    showToast(`Gemini TTS gagal (${err.message}). Memakai suara fallback.`, 'info');
+                }
+            } else {
+                pushVoiceLog('API Key Gemini belum diisi; memakai fallback suara Bahasa Indonesia.');
+            }
+
+            let spokeOk = false;
+            if (cfg.allowWebSpeechFallback !== false) {
+                setVoiceStatusHeader(`Membacakan (Web Speech ID): "${spokenText}"`, 'Web Speech ID', 'emerald');
+                spokeOk = await speakViaBrowserWebSpeech(spokenText, vol);
+            }
+
+            if (!spokeOk && cfg.playChimeWithVoice !== false) {
+                setVoiceStatusHeader('Memutar nada bell lembut Web Audio (TTS tidak tersedia / diblokir).', 'Nada Bell Lembut', 'amber');
+                pushVoiceLog('TTS browser tidak bunyi; memutar nada bell lembut Web Audio.');
+                await playWebAudioSignal(vol);
+            }
+
+            setVoiceStatusHeader('Siap membacakan pengumuman kegiatan berikutnya.', 'Suara ID Siap', 'emerald');
+            if (onComplete) onComplete();
+        }
+
+        function testActivityVoiceNow() {
+            stopAllAudioPlayback(false);
+            const activeOrFirst = schedules[0] || {
+                id: 'test-activity',
+                title: 'kegiatan ini',
+                time: '19:30',
+                note: ''
+            };
+            const testItem = {
+                ...activeOrFirst,
+                title: activeOrFirst.title || 'kegiatan ini',
+                time: activeOrFirst.time || getTimeHHMM()
+            };
+            speakIndonesianAnnouncement(testItem, soundConfig, null);
+        }
+
+        function triggerSimulatedAlarmNow() {
+            const sample = schedules[0] || {
+                id: 'sim-activity',
+                title: 'kegiatan ini',
+                time: '19:30',
+                note: 'Saatnya memulai kegiatan.'
+            };
+            launchScheduleAlarm(sample, true);
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. ALARM MODAL & REPEAT LOOP
+        // ---------------------------------------------------------------------
+        function launchScheduleAlarm(item, isDemo = false) {
+            stopAllAudioPlayback(true);
+            activeAlarmItem = item;
+            activeAlarmIsDemo = isDemo;
+            activeAlarmSpokenCount = 0;
+
+            document.getElementById('alarm-modal-tag').textContent = isDemo
+                ? 'Simulasi Alarm Kegiatan'
+                : 'Saatnya Melakukan Kegiatan';
+            document.getElementById('alarm-modal-time').textContent = item.time || getTimeHHMM();
+            document.getElementById('alarm-modal-title').textContent = item.title || 'kegiatan ini';
+            document.getElementById('alarm-modal-note').textContent = item.note && item.note.trim()
+                ? item.note.trim()
+                : 'Tidak ada catatan tambahan.';
+
+            openModalById('modal-active-alarm');
+            lucide.createIcons();
+            runAlarmRepeatLoop();
+        }
+
+        function runAlarmRepeatLoop() {
+            if (!activeAlarmItem) return;
+            const repeatMode = soundConfig.repeatMode || '1';
+            activeAlarmSpokenCount++;
+
+            speakIndonesianAnnouncement(activeAlarmItem, soundConfig, () => {
+                if (!activeAlarmItem) return;
+                if (repeatMode === '1' && activeAlarmSpokenCount >= 1) return;
+                if (repeatMode === '2' && activeAlarmSpokenCount >= 2) return;
+
+                alarmRepeatTimer = setTimeout(() => {
+                    runAlarmRepeatLoop();
+                }, 1800);
+            });
+        }
+
+        function repeatActiveAlarmSpeech() {
+            if (!activeAlarmItem) return;
+            if (alarmRepeatTimer) {
+                clearTimeout(alarmRepeatTimer);
+                alarmRepeatTimer = null;
+            }
+            speakIndonesianAnnouncement(activeAlarmItem, soundConfig, null);
+        }
+
+        function dismissActiveScheduleAlarm() {
+            const wasDemo = activeAlarmIsDemo;
+            const item = activeAlarmItem;
+            stopAllAudioPlayback(true);
+            closeModalById('modal-active-alarm');
+
+            if (item && !wasDemo) {
+                const todayISO = getDateISO();
+                if (!Array.isArray(item.completedDates)) item.completedDates = [];
+                if (!item.completedDates.includes(todayISO)) {
+                    item.completedDates.push(todayISO);
+                    saveSchedules();
+                    renderSchedulesList();
+                }
+                showToast(`✅ Selesai: ${item.title} (${item.time})`, 'success');
+            }
+        }
+
+        function snoozeActiveScheduleAlarm() {
+            const wasDemo = activeAlarmIsDemo;
+            const item = activeAlarmItem;
+            stopAllAudioPlayback(true);
+            closeModalById('modal-active-alarm');
+
+            if (item && !wasDemo) {
+                const snoozeDate = new Date(Date.now() + 5 * 60000);
+                item.snoozedAt = `${getDateISO(snoozeDate)} ${getTimeHHMM(snoozeDate)}`;
+                saveSchedules();
+                showToast(`⏰ Ditunda 5 menit (bunyi lagi pukul ${getTimeHHMM(snoozeDate)})`, 'info');
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. SOUND DRAWER CONTROLS
+        // ---------------------------------------------------------------------
+        function openSoundDrawer() {
+            document.getElementById('gemini-api-key-input').value = soundConfig.apiKey || '';
+            document.getElementById('gemini-voice-select').value = soundConfig.voiceName || 'Kore';
+            document.getElementById('tts-repeat-select').value = soundConfig.repeatMode || '1';
+            document.getElementById('tts-template-input').value = soundConfig.template || DEFAULT_TTS_TEMPLATE;
+            document.getElementById('audio-vol-range').value = soundConfig.volume ?? 1.0;
+            document.getElementById('audio-vol-val').textContent = Math.round(Number(soundConfig.volume ?? 1.0) * 100) + '%';
+            document.getElementById('allow-webspeech-fallback').checked = soundConfig.allowWebSpeechFallback !== false;
+            document.getElementById('play-chime-with-voice').checked = soundConfig.playChimeWithVoice !== false;
+
+            updateTemplatePreview();
+            document.getElementById('drawer-sound-backdrop').classList.remove('hidden');
+            document.getElementById('drawer-sound-settings').classList.remove('translate-x-full');
+            lucide.createIcons();
+        }
+
+        function closeSoundDrawer() {
+            document.getElementById('drawer-sound-backdrop').classList.add('hidden');
+            document.getElementById('drawer-sound-settings').classList.add('translate-x-full');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('gemini-api-key-input');
+            const icon = document.getElementById('api-key-eye-icon');
+            if (!input || !icon) return;
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        }
+
+        function readDrawerConfig() {
+            return {
+                ...soundConfig,
+                apiKey: document.getElementById('gemini-api-key-input').value.trim(),
+                voiceName: document.getElementById('gemini-voice-select').value,
+                repeatMode: document.getElementById('tts-repeat-select').value,
+                template: document.getElementById('tts-template-input').value.trim() || DEFAULT_TTS_TEMPLATE,
+                volume: parseFloat(document.getElementById('audio-vol-range').value),
+                allowWebSpeechFallback: document.getElementById('allow-webspeech-fallback').checked,
+                playChimeWithVoice: document.getElementById('play-chime-with-voice').checked
+            };
+        }
+
+        function updateTemplatePreview() {
+            const draft = readDrawerConfig();
+            const sample = schedules[0] || {
+                title: 'kegiatan ini',
+                time: '19:30',
+                note: ''
+            };
+            const el = document.getElementById('template-live-preview');
+            if (el) {
+                el.textContent = `"${buildAnnouncementSentence(sample, draft)}"`;
+            }
+        }
+
+        function insertPlaceholder(token) {
+            const input = document.getElementById('tts-template-input');
+            if (!input) return;
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? input.value.length;
+            const before = input.value.slice(0, start);
+            const after = input.value.slice(end);
+            const space = before && !before.endsWith(' ') ? ' ' : '';
+            input.value = `${before}${space}${token}${after}`;
+            input.focus();
+            updateTemplatePreview();
+        }
+
+        function testVoiceFromDrawer() {
+            const draft = readDrawerConfig();
+            const sample = schedules[0] || {
+                title: 'kegiatan ini',
+                time: '19:30',
+                note: ''
+            };
+            speakIndonesianAnnouncement(sample, draft, null);
+        }
+
+        function saveSoundSettingsFromDrawer() {
+            stopAllAudioPlayback(false);
+            soundConfig = readDrawerConfig();
+            saveSoundConfig();
+            closeSoundDrawer();
+            pushVoiceLog(`Pengaturan disimpan (Voice Gemini: ${soundConfig.voiceName}, Fallback Web Speech: ${soundConfig.allowWebSpeechFallback ? 'Ya' : 'Tidak'}).`);
+            showToast('✅ Pengaturan suara Bahasa Indonesia disimpan!', 'success');
+        }
+
+        function resetSoundConfigDefault() {
+            stopAllAudioPlayback(false);
+            soundConfig = {
+                apiKey: '',
+                voiceName: 'Kore',
+                volume: 1.0,
+                template: DEFAULT_TTS_TEMPLATE,
+                repeatMode: '1',
+                allowWebSpeechFallback: true,
+                playChimeWithVoice: true
+            };
+            saveSoundConfig();
+            openSoundDrawer();
+            showToast('Pengaturan suara dikembalikan ke default.', 'info');
+        }
+
+        // ---------------------------------------------------------------------
+        // 8. SCHEDULE MANAGEMENT & RENDERING
+        // ---------------------------------------------------------------------
+        function populateMonthDayOptions() {
+            const sel = document.getElementById('sched-form-monthday');
+            if (!sel) return;
+            sel.innerHTML = '';
+            for (let d = 1; d <= 31; d++) {
+                const opt = document.createElement('option');
+                opt.value = String(d);
+                opt.textContent = `Tanggal ${d}`;
+                sel.appendChild(opt);
+            }
+        }
+
+        function isScheduleScheduledForDate(item, dateObj) {
+            const iso = getDateISO(dateObj);
+            const dayIdx = dateObj.getDay();
+            const dayNum = dateObj.getDate();
+
+            if (item.repeat === 'once') return item.date === iso;
+            if (item.repeat === 'daily') return true;
+            if (item.repeat === 'weekly') return Array.isArray(item.days) && item.days.includes(dayIdx);
+            if (item.repeat === 'monthly') return Number(item.monthDay) === dayNum;
+            return false;
+        }
+
+        function isScheduleInCurrentWeek(item) {
+            if (item.repeat === 'daily') return true;
+            if (item.repeat === 'weekly') return Array.isArray(item.days) && item.days.length > 0;
+
+            const now = new Date();
+            const dayIdx = now.getDay();
+            const diffMonday = dayIdx === 0 ? -6 : 1 - dayIdx;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() + diffMonday);
+            monday.setHours(0, 0, 0, 0);
+
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                if (isScheduleScheduledForDate(item, d)) return true;
+            }
+            return false;
+        }
+
+        function isScheduleInCurrentMonth(item) {
+            if (item.repeat === 'daily' || item.repeat === 'weekly' || item.repeat === 'monthly') return true;
+            const now = new Date();
+            const ymPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            return Boolean(item.date && item.date.startsWith(ymPrefix));
+        }
+
+        function isScheduleCompletedOnDate(item, isoDate = getDateISO()) {
+            return Array.isArray(item.completedDates) && item.completedDates.includes(isoDate);
+        }
+
+        function setScheduleFilter(filter) {
+            currentScheduleFilter = filter;
+            document.querySelectorAll('.sched-filter-tab').forEach((tab) => {
+                const active = tab.dataset.schedFilter === filter;
+                tab.className = active
+                    ? 'sched-filter-tab py-2 px-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all'
+                    : 'sched-filter-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            });
+            renderSchedulesList();
+        }
+
+        function getRepeatBadgeText(item) {
+            if (item.repeat === 'daily') return 'Setiap Hari';
+            if (item.repeat === 'weekly') {
+                const list = (item.days || []).map((d) => DAY_LABELS_SHORT[d]).join(', ');
+                return `Per Minggu (${list || '-'})`;
+            }
+            if (item.repeat === 'monthly') return `Per Bulan (Tgl ${item.monthDay})`;
+            return `Sekali Saja (${item.date || '-'})`;
+        }
+
+        function renderSchedulesList() {
+            const container = document.getElementById('schedule-list-container');
+            const caption = document.getElementById('schedule-stats-caption');
+            if (!container) return;
+
+            const now = new Date();
+            const todayISO = getDateISO(now);
+
+            const visibleItems = schedules
+                .filter((item) => {
+                    if (currentScheduleFilter === 'today') return isScheduleScheduledForDate(item, now);
+                    if (currentScheduleFilter === 'week') return isScheduleInCurrentWeek(item);
+                    if (currentScheduleFilter === 'month') return isScheduleInCurrentMonth(item);
+                    return true;
+                })
+                .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+            const doneToday = visibleItems.filter((item) => isScheduleCompletedOnDate(item, todayISO)).length;
+            const filterLabels = {
+                today: 'Hari Ini',
+                week: 'Minggu Ini',
+                month: 'Bulan Ini',
+                all: 'Semua Jadwal'
+            };
+
+            if (caption) {
+                caption.textContent = `${filterLabels[currentScheduleFilter]}: ${visibleItems.length} kegiatan • ${doneToday} selesai hari ini`;
+            }
+
+            if (visibleItems.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-9 text-center border border-dashed border-slate-300 dark:border-slate-700">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-3">
+                            <i data-lucide="calendar-x" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700 dark:text-slate-200">Tidak ada jadwal pada filter ini</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Klik "Tambah Jadwal" untuk membuat pengingat baru.</p>
+                        <button type="button" onclick="openScheduleFormModal()"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Tambah Jadwal
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = visibleItems.map((item) => {
+                const done = isScheduleCompletedOnDate(item, todayISO);
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border ${done ? 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/20 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-800'} shadow-sm hover:shadow-md transition-all flex items-start gap-3.5">
+                        <button type="button" onclick="toggleScheduleDone('${item.id}')" title="Tandai Selesai Hari Ini"
+                            class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all ${done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-indigo-600'}">
+                            ${done ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                        </button>
+
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-extrabold font-mono ${done ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400' : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300'}">
+                                    <i data-lucide="clock" class="w-3 h-3"></i> ${escapeText(item.time)}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300">
+                                    ${escapeText(getRepeatBadgeText(item))}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                    ${escapeText(item.category || 'Umum')}
+                                </span>
+                                ${item.alarmEnabled
+                                    ? '<span class="inline-flex items-center text-emerald-600 dark:text-emerald-400" title="Alarm Aktif"><i data-lucide="bell-ring" class="w-3.5 h-3.5"></i></span>'
+                                    : '<span class="inline-flex items-center text-slate-400" title="Alarm Mati"><i data-lucide="bell-off" class="w-3.5 h-3.5"></i></span>'}
+                            </div>
+
+                            <h3 class="text-sm sm:text-base font-extrabold ${done ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'} break-words">
+                                ${escapeText(item.title)}
+                            </h3>
+
+                            ${item.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 break-words">${escapeText(item.note)}</p>` : ''}
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="speakSingleSchedule('${item.id}')" title="Bacakan Kegiatan &amp; Jam"
+                                class="p-2 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="openScheduleFormModal('${item.id}')" title="Edit Jadwal"
+                                class="p-2 rounded-xl text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-colors">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="deleteScheduleItem('${item.id}')" title="Hapus Jadwal"
+                                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openScheduleFormModal(id = null) {
+            const form = document.getElementById('schedule-form');
+            form.reset();
+            document.getElementById('sched-form-id').value = '';
+            document.getElementById('sched-form-date').value = getDateISO();
+            document.getElementById('sched-form-time').value = getTimeHHMM(new Date(Date.now() + 60000));
+            document.getElementById('sched-form-monthday').value = String(new Date().getDate());
+            document.getElementById('sched-form-category').value = 'Belajar & Kerja';
+            document.getElementById('sched-form-alarm').checked = true;
+            document.querySelectorAll('input[name="sched-day-cb"]').forEach((cb) => { cb.checked = false; });
+
+            if (id) {
+                const found = schedules.find((s) => s.id === id);
+                if (found) {
+                    document.getElementById('modal-schedule-heading').innerHTML = '<i data-lucide="pencil" class="w-5 h-5 text-indigo-600"></i><span>Edit Jadwal</span>';
+                    document.getElementById('sched-form-id').value = found.id;
+                    document.getElementById('sched-form-title').value = found.title;
+                    document.getElementById('sched-form-time').value = found.time;
+                    document.getElementById('sched-form-category').value = found.category || 'Belajar & Kerja';
+                    document.getElementById('sched-form-repeat').value = found.repeat;
+                    document.getElementById('sched-form-date').value = found.date || getDateISO();
+                    document.getElementById('sched-form-monthday').value = String(found.monthDay || 1);
+                    document.getElementById('sched-form-note').value = found.note || '';
+                    document.getElementById('sched-form-alarm').checked = Boolean(found.alarmEnabled);
+
+                    if (Array.isArray(found.days)) {
+                        found.days.forEach((d) => {
+                            const cb = document.querySelector(`input[name="sched-day-cb"][value="${d}"]`);
+                            if (cb) cb.checked = true;
+                        });
+                    }
+                }
+            } else {
+                document.getElementById('modal-schedule-heading').innerHTML = '<i data-lucide="calendar-plus" class="w-5 h-5 text-indigo-600"></i><span>Tambah Jadwal Baru</span>';
+            }
+
+            updateScheduleRepeatInputs();
+            openModalById('modal-schedule-form');
+            lucide.createIcons();
+        }
+
+        function updateScheduleRepeatInputs() {
+            const repeat = document.getElementById('sched-form-repeat').value;
+            document.getElementById('sched-repeat-once').classList.toggle('hidden', repeat !== 'once');
+            document.getElementById('sched-repeat-weekly').classList.toggle('hidden', repeat !== 'weekly');
+            document.getElementById('sched-repeat-monthly').classList.toggle('hidden', repeat !== 'monthly');
+        }
+
+        function handleScheduleSubmit(event) {
+            event.preventDefault();
+            const id = document.getElementById('sched-form-id').value;
+            const title = document.getElementById('sched-form-title').value.trim();
+            const time = document.getElementById('sched-form-time').value;
+            const category = document.getElementById('sched-form-category').value;
+            const repeat = document.getElementById('sched-form-repeat').value;
+            const date = document.getElementById('sched-form-date').value;
+            const monthDay = parseInt(document.getElementById('sched-form-monthday').value, 10) || 1;
+            const note = document.getElementById('sched-form-note').value.trim();
+            const alarmEnabled = document.getElementById('sched-form-alarm').checked;
+            const days = Array.from(document.querySelectorAll('input[name="sched-day-cb"]:checked')).map((cb) => parseInt(cb.value, 10));
+
+            if (!title || !time) {
+                showToast('Nama kegiatan dan jam wajib diisi.', 'error');
+                return;
+            }
+            if (repeat === 'weekly' && days.length === 0) {
+                showToast('Pilih minimal satu hari (Senin - Minggu).', 'error');
+                return;
+            }
+            if (repeat === 'once' && !date) {
+                showToast('Pilih tanggal untuk jadwal sekali saja.', 'error');
+                return;
+            }
+
+            if (id) {
+                const idx = schedules.findIndex((s) => s.id === id);
+                if (idx !== -1) {
+                    schedules[idx] = {
+                        ...schedules[idx],
+                        title, time, category, repeat, date, monthDay, note, alarmEnabled, days
+                    };
+                }
+                showToast('Jadwal berhasil diperbarui.', 'success');
+            } else {
+                schedules.push({
+                    id: 'sched-' + Date.now(),
+                    title,
+                    time,
+                    category,
+                    repeat,
+                    date,
+                    monthDay,
+                    note,
+                    alarmEnabled,
+                    days,
+                    completedDates: []
+                });
+                showToast('Jadwal baru berhasil ditambahkan!', 'success');
+            }
+
+            saveSchedules();
+            renderSchedulesList();
+            closeModalById('modal-schedule-form');
+        }
+
+        function toggleScheduleDone(id) {
+            const item = schedules.find((s) => s.id === id);
+            if (!item) return;
+            const todayISO = getDateISO();
+            if (!Array.isArray(item.completedDates)) item.completedDates = [];
+
+            const pos = item.completedDates.indexOf(todayISO);
+            if (pos === -1) {
+                item.completedDates.push(todayISO);
+                showToast(`✅ "${item.title}" ditandai selesai hari ini.`, 'success');
+            } else {
+                item.completedDates.splice(pos, 1);
+            }
+
+            saveSchedules();
+            renderSchedulesList();
+        }
+
+        function deleteScheduleItem(id) {
+            schedules = schedules.filter((s) => s.id !== id);
+            saveSchedules();
+            renderSchedulesList();
+            showToast('Jadwal dihapus.', 'info');
+        }
+
+        function speakSingleSchedule(id) {
+            const item = schedules.find((s) => s.id === id);
+            if (!item) return;
+            speakIndonesianAnnouncement(item, soundConfig, null);
+        }
+
+        // ---------------------------------------------------------------------
+        // 9. ACHIEVEMENTS & TARGETS
+        // ---------------------------------------------------------------------
+        function setAchievementPeriod(period) {
+            currentAchievementPeriod = period;
+            document.querySelectorAll('.ach-period-tab').forEach((tab) => {
+                const active = tab.dataset.achPeriod === period;
+                tab.className = active
+                    ? 'ach-period-tab py-2 px-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all'
+                    : 'ach-period-tab py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            });
+            renderAchievementsList();
+        }
+
+        function getAchievementProgressRatio(ach) {
+            const target = Math.max(1, Number(ach.target) || 1);
+            const current = Math.max(0, Number(ach.current) || 0);
+            return Math.min(1, current / target);
+        }
+
+        function isAchievementCompleted(ach) {
+            return Number(ach.current) >= Math.max(1, Number(ach.target) || 1);
+        }
+
+        function renderAchievementsList() {
+            const totalCount = achievements.length;
+            const totalRatio = totalCount === 0
+                ? 0
+                : achievements.reduce((acc, item) => acc + getAchievementProgressRatio(item), 0) / totalCount;
+            const doneCount = achievements.filter((item) => isAchievementCompleted(item)).length;
+            const overallPct = Math.round(totalRatio * 100);
+
+            document.getElementById('overall-achievement-pct').textContent = `${overallPct}%`;
+            document.getElementById('overall-achievement-bar').style.width = `${overallPct}%`;
+            document.getElementById('overall-achievement-summary').textContent = `${doneCount} dari ${totalCount} target tercapai penuh`;
+
+            const periodItems = achievements.filter((item) => item.period === currentAchievementPeriod);
+            const periodRatio = periodItems.length === 0
+                ? 0
+                : periodItems.reduce((acc, item) => acc + getAchievementProgressRatio(item), 0) / periodItems.length;
+            const periodPct = Math.round(periodRatio * 100);
+
+            const periodNames = {
+                weekly: 'Progres Minggu Ini',
+                monthly: 'Progres Bulan Ini',
+                yearly: 'Progres Tahun Ini'
+            };
+
+            document.getElementById('period-achievement-label').textContent = `${periodNames[currentAchievementPeriod]} (${periodItems.length} target)`;
+            document.getElementById('period-achievement-pct').textContent = `${periodPct}%`;
+            document.getElementById('period-achievement-bar').style.width = `${periodPct}%`;
+
+            const container = document.getElementById('achievement-list-container');
+            if (!container) return;
+
+            if (periodItems.length === 0) {
+                container.innerHTML = `
+                    <div class="py-8 px-4 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+                        <i data-lucide="target" class="w-7 h-7 mx-auto text-slate-400 mb-2"></i>
+                        <p class="text-xs font-bold text-slate-600 dark:text-slate-300">Belum ada target pada periode ini</p>
+                        <button type="button" onclick="openAchievementFormModal()"
+                            class="mt-2 text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline">
+                            + Tambah Target Baru
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = periodItems.map((ach) => {
+                const targetVal = Math.max(1, Number(ach.target) || 1);
+                const currentVal = Math.max(0, Number(ach.current) || 0);
+                const pct = Math.min(100, Math.round((currentVal / targetVal) * 100));
+                const achieved = currentVal >= targetVal;
+
+                return `
+                    <div class="p-3.5 rounded-xl border transition-all ${achieved ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-300/80 dark:border-amber-800/50' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700/80'}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h4 class="text-sm font-extrabold ${achieved ? 'text-amber-900 dark:text-amber-200' : 'text-slate-900 dark:text-white'} break-words">
+                                        ${escapeText(ach.title)}
+                                    </h4>
+                                    ${achieved ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200">TERCAPAI</span>' : ''}
+                                </div>
+                                ${ach.reward ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Apresiasi: ${escapeText(ach.reward)}</p>` : ''}
+                            </div>
+
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button type="button" onclick="openAchievementFormModal('${ach.id}')" title="Edit Target"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" onclick="deleteAchievementItem('${ach.id}')" title="Hapus Target"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 flex items-center gap-2.5">
+                            <div class="flex-1">
+                                <div class="flex justify-between text-[11px] font-bold mb-1">
+                                    <span class="font-mono text-slate-600 dark:text-slate-300">${currentVal} / ${targetVal} ${escapeText(ach.unit || '')}</span>
+                                    <span class="text-emerald-600 dark:text-emerald-400">${pct}%</span>
+                                </div>
+                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                    <div class="h-full ${achieved ? 'bg-amber-500' : 'bg-indigo-600 dark:bg-indigo-500'} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="stepAchievementProgress('${ach.id}', -1)" title="Kurangi progres"
+                                    class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">
+                                    -
+                                </button>
+                                <button type="button" onclick="stepAchievementProgress('${ach.id}', 1)" title="Tambah progres"
+                                    class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                                    +
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openAchievementFormModal(id = null) {
+            const form = document.getElementById('achievement-form');
+            form.reset();
+            document.getElementById('ach-form-id').value = '';
+            document.getElementById('ach-form-period').value = currentAchievementPeriod;
+            document.getElementById('ach-form-target-val').value = '1';
+            document.getElementById('ach-form-unit').value = 'kali';
+
+            if (id) {
+                const found = achievements.find((a) => a.id === id);
+                if (found) {
+                    document.getElementById('modal-achievement-heading').innerHTML = '<i data-lucide="pencil" class="w-5 h-5 text-amber-500"></i><span>Edit Target Achievement</span>';
+                    document.getElementById('ach-form-id').value = found.id;
+                    document.getElementById('ach-form-period').value = found.period;
+                    document.getElementById('ach-form-title').value = found.title;
+                    document.getElementById('ach-form-target-val').value = String(found.target || 1);
+                    document.getElementById('ach-form-unit').value = found.unit || '';
+                    document.getElementById('ach-form-reward').value = found.reward || '';
+                }
+            } else {
+                document.getElementById('modal-achievement-heading').innerHTML = '<i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i><span>Tambah Target Achievement</span>';
+            }
+
+            openModalById('modal-achievement-form');
+            lucide.createIcons();
+        }
+
+        function handleAchievementSubmit(event) {
+            event.preventDefault();
+            const id = document.getElementById('ach-form-id').value;
+            const period = document.getElementById('ach-form-period').value;
+            const title = document.getElementById('ach-form-title').value.trim();
+            const target = Math.max(1, parseInt(document.getElementById('ach-form-target-val').value, 10) || 1);
+            const unit = document.getElementById('ach-form-unit').value.trim();
+            const reward = document.getElementById('ach-form-reward').value.trim();
+
+            if (!title) {
+                showToast('Judul target wajib diisi.', 'error');
+                return;
+            }
+
+            if (id) {
+                const idx = achievements.findIndex((a) => a.id === id);
+                if (idx !== -1) {
+                    achievements[idx] = { ...achievements[idx], period, title, target, unit, reward };
+                }
+                showToast('Target berhasil diperbarui.', 'success');
+            } else {
+                achievements.push({
+                    id: 'ach-' + Date.now(),
+                    period,
+                    title,
+                    current: 0,
+                    target,
+                    unit,
+                    reward
+                });
+                showToast('Target achievement baru ditambahkan!', 'success');
+            }
+
+            saveAchievements();
+            setAchievementPeriod(period);
+            closeModalById('modal-achievement-form');
+        }
+
+        function stepAchievementProgress(id, delta) {
+            const ach = achievements.find((a) => a.id === id);
+            if (!ach) return;
+
+            const wasCompleted = isAchievementCompleted(ach);
+            const targetVal = Math.max(1, Number(ach.target) || 1);
+            const nextVal = Math.max(0, Math.min(targetVal, (Number(ach.current) || 0) + delta));
+            ach.current = nextVal;
+
+            const nowCompleted = isAchievementCompleted(ach);
+            saveAchievements();
+            renderAchievementsList();
+
+            if (!wasCompleted && nowCompleted) {
+                showToast(`🏆 Selamat! Target "${ach.title}" tercapai!`, 'success');
+                speakIndonesianAnnouncement({
+                    title: `pencapaian target ${ach.title}`,
+                    time: getTimeHHMM(),
+                    note: ach.reward ? `Apresiasi Anda: ${ach.reward}` : 'Kerja bagus!'
+                }, soundConfig, null);
+            }
+        }
+
+        function deleteAchievementItem(id) {
+            achievements = achievements.filter((a) => a.id !== id);
+            saveAchievements();
+            renderAchievementsList();
+            showToast('Target dihapus.', 'info');
+        }
+
+        // ---------------------------------------------------------------------
+        // 10. MODALS, MOBILE TABS, TOASTS & BOOTSTRAP
+        // ---------------------------------------------------------------------
+        function openModalById(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModalById(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function switchMobileSection(section) {
+            const schedCol = document.getElementById('column-schedule');
+            const achCol = document.getElementById('column-achievement');
+            const schedBtn = document.getElementById('mobile-tab-schedule');
+            const achBtn = document.getElementById('mobile-tab-achievement');
+
+            if (section === 'schedule') {
+                schedCol.classList.remove('hidden');
+                schedCol.classList.add('flex');
+                achCol.classList.add('hidden');
+                achCol.classList.remove('flex');
+                schedBtn.className = 'flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm flex items-center justify-center gap-1.5';
+                achBtn.className = 'flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5';
+            } else {
+                achCol.classList.remove('hidden');
+                achCol.classList.add('flex');
+                schedCol.classList.add('hidden');
+                schedCol.classList.remove('flex');
+                achBtn.className = 'flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm flex items-center justify-center gap-1.5';
+                schedBtn.className = 'flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5';
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const palette = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `${palette[type] || palette.info} px-4 py-3 rounded-xl shadow-lg text-xs font-bold pointer-events-auto animate-modal-pop`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3400);
+        }
+
+        function escapeText(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[ch]);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            populateMonthDayOptions();
+            loadState();
+
+            ['pointerdown', 'keydown', 'touchstart'].forEach((evName) => {
+                window.addEventListener(evName, unlockAudioOnUserGesture, { passive: true });
+            });
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => {
+                    refreshBrowserVoiceBadge();
+                };
+            }
+            refreshBrowserVoiceBadge();
+
+            const initialSentence = buildAnnouncementSentence(schedules[0] || {
+                title: 'kegiatan ini',
+                time: '19:30',
+                note: ''
+            }, soundConfig);
+            const lastEl = document.getElementById('voice-last-sentence');
+            if (lastEl) lastEl.textContent = `Kalimat: "${initialSentence}"`;
+
+            setVoiceStatusHeader(
+                soundConfig.apiKey
+                    ? `Gemini TTS (${soundConfig.voiceName}) siap + Fallback Web Speech ID & Web Audio`
+                    : 'Mode Fallback Aktif (Web Speech id-ID + Nada Web Audio) • Opsional isi Gemini API Key di Pengaturan',
+                soundConfig.apiKey ? 'Gemini + ID' : 'Fallback ID Siap',
+                'emerald'
+            );
+
+            tickClockAndSchedules();
+            setInterval(tickClockAndSchedules, 1000);
+
+            renderSchedulesList();
+            renderAchievementsList();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
+```
